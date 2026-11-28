@@ -27,3 +27,42 @@ class ModelInfoResponse(BaseModel):
     model_type: str
     vectorizer_vocab_size: int
     interval_margin: float
+
+# UCI Real Estate Valuation API schemas
+
+class UCIPropertyInput(BaseModel):
+    transaction_date: float = Field(
+        ..., description="Transaction date expressed as a decimal year"
+    )
+    house_age: float = Field(
+        ..., ge=0, description="Age of the house in years"
+    )
+    distance_to_mrt: float = Field(
+        ..., ge=0, description="Distance to nearest MRT station"
+    )
+    convenience_stores: int = Field(
+        ..., ge=0, description="Number of nearby convenience stores"
+    )
+    latitude: float = Field(
+        ..., ge=0, le=90, description="Property latitude"
+    )
+    longitude: float = Field(
+        ..., ge=0, le=180, description="Property longitude"
+    )
+
+
+class UCIPredictionResponse(BaseModel):
+    predicted_price: float
+    unit: str
+    features_used: int
+
+
+class UCIModelInfoResponse(BaseModel):
+    model_type: str
+    dataset: str
+    features: list[str]
+    training_samples: int | None
+    testing_samples: int | None
+    mae: float | None
+    rmse: float | None
+    r2: float | None

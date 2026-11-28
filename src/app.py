@@ -1,39 +1,76 @@
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from src.schemas import PropertyInput, PriceResponse, HealthResponse, ModelInfoResponse
-from src.inference import predict_price, get_model_info
+
+from src.schemas import (
+    PropertyInput,
+    PriceResponse,
+    HealthResponse,
+    ModelInfoResponse,
+    UCIPropertyInput,
+    UCIPredictionResponse,
+    UCIModelInfoResponse,
+)
+
+from src.uci_inference import (
+    predict_uci_price,
+    get_uci_model_info,
+)
 
 app = FastAPI(
     title="Property Price Prediction API",
-    description="Inference pipeline for estimating property prices with confidence intervals.",
-    version="1.0.0"
+    description="API serving the original Pune model and UCI Real Estate model.",
+    version="2.0.0",
 )
 
-# ADD THIS BLOCK TO ALLOW FRONTEND REQUESTS
+# CORS configuration for frontend requests
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins (for local testing)
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
+
+
+# ORIGINAL PUNE MODEL ENDPOINTS
+# Pune artifacts are loaded only when these endpoints are called.
 
 @app.get("/health", response_model=HealthResponse)
 def health_check():
-    """Check if the API is up and running."""
     return HealthResponse(status="API is healthy and running.")
+
 
 @app.get("/model/info", response_model=ModelInfoResponse)
 def model_info():
-    """Retrieve information about the loaded model artifacts."""
+    from src.inference import get_model_info
+
     info = get_model_info()
     return ModelInfoResponse(**info)
 
+
 @app.post("/predict", response_model=PriceResponse)
 def predict(data: PropertyInput):
-    """
-    Predict property price.
-    Accepts raw property attributes and returns a prediction along with a 95% confidence interval.
-    """
+    from src.inference import predict_price
+
     result = predict_price(data)
     return PriceResponse(**result)
+
+
+# UCI REAL ESTATE MODEL ENDPOINTS
+
+@app.get("/uci/health")
+def uci_health_check():
+    return {"status": "UCI model is healthy and running."}
+
+
+@app.get("/uci/model/info", response_model=UCIModelInfoResponse)
+def uci_model_info():
+    info = get_uci_model_info()
+    return UCIModelInfoResponse(**info)
+
+
+@app.post("/uci/predict", response_model=UCIPredictionResponse)
+def uci_predict(data: UCIPropertyInput):
+    result = predict_uci_price(data)
+    return UCIPredictionResponse(**result)
