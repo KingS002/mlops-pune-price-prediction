@@ -1,3 +1,4 @@
+
 name: CI Pipeline
 
 on:
@@ -23,6 +24,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install "dvc>=3,<4"
+
+      - name: Configure DagsHub authentication
+        env:
+          DAGSHUB_USERNAME: ${{ secrets.DAGSHUB_USERNAME }}
+          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+        run: |
+          dvc remote modify --local dagshub_storage auth basic
+          dvc remote modify --local dagshub_storage user "$DAGSHUB_USERNAME"
+          dvc remote modify --local dagshub_storage password "$DAGSHUB_TOKEN"
 
       - name: Download UCI real estate dataset
         run: |
@@ -30,6 +41,10 @@ jobs:
           curl -fL "https://archive.ics.uci.edu/static/public/477/real+estate+valuation+data+set.zip" -o /tmp/uci-real-estate.zip
           python -c "import zipfile; zipfile.ZipFile('/tmp/uci-real-estate.zip').extract('Real estate valuation data set.xlsx', 'data/raw/uci_real_estate')"
           test -f "data/raw/uci_real_estate/Real estate valuation data set.xlsx"
+
+      - name: Pull trained UCI model from DagsHub
+        run: |
+          dvc pull -r dagshub_storage models/uci/random_forest_model.joblib
 
       - name: Run tests
         run: |
