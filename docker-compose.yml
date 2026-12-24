@@ -1,0 +1,10 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: uci-real-estate-api:1.0
+    container_name: uci-real-estate-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
